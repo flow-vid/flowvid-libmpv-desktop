@@ -25,10 +25,10 @@ on:
 
 env:
   MPV_BUILD_SHA: 9443097290e82008f26f1597590926c63e7ae053
-  MPV_TAG: v0.41.0
+  MPV_TAG: v0.42.0
   FFMPEG_TAG: n9.0.2
   LIBPLACEBO_TAG: v7.387.0
-  DAV1D_TAG: 1.5.4
+  DAV1D_TAG: 1.5.5
 
 permissions:
   contents: write
@@ -107,11 +107,14 @@ jobs:
           EOF
           # NB: mpv 0.41 makes libass mandatory (no -Dlibass option); lcms2 is auto-detected
           # from the installed dev lib. Keep the option list minimal to avoid unknown-option errors.
+          # -Dlibcurl=disabled: mpv 0.42 can serve http(s) through libcurl instead of FFmpeg. We keep
+          # FFmpeg's networking so the player's stream-lavf-o reconnect settings apply (same on every platform).
           cat > mpv_options <<'EOF'
           -Dgpl=false
           -Dlibmpv=true
           -Dcplayer=false
           -Dlua=disabled
+          -Dlibcurl=disabled
           EOF
           echo "--- ffmpeg_options ---"; cat ffmpeg_options
           echo "--- mpv_options ---"; cat mpv_options
@@ -151,7 +154,7 @@ jobs:
           echo "mpv=$MPVVER ffmpeg=$FFVER"
           echo "mpv_version=$MPVVER" >> "$GITHUB_OUTPUT"
           echo "ff_version=$FFVER" >> "$GITHUB_OUTPUT"
-          sha256sum libmpv.so.2
+          sha256sum libmpv.so.2 | tee SHA256SUMS.txt
           tar czf ../libmpv-linux-lgpl-amd64.tar.gz libmpv.so.2
           ls -la ../libmpv-linux-lgpl-amd64.tar.gz
 
@@ -172,6 +175,7 @@ jobs:
             Native Linux **LGPLv2.1+/v3** `libmpv.so.2` for the FlowVid PC AppImage.
             Built via mpv-build: mpv `-Dgpl=false`, ffmpeg without `--enable-gpl`, no x264/x265.
             The FlowVid AppImage CI downloads `libmpv-linux-lgpl-amd64.tar.gz` (set repo/release in `LINUX_LIBMPV_URL`).
-          artifacts: "libmpv-linux-lgpl-amd64.tar.gz"
+          # FlowVid PC CI downloads the bare libmpv.so.2 from the release and checks its SHA-256.
+          artifacts: "libmpv-linux-lgpl-amd64.tar.gz,out/libmpv.so.2,out/SHA256SUMS.txt"
           allowUpdates: false
           token: ${{ secrets.GITHUB_TOKEN }}
