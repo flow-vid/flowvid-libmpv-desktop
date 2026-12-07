@@ -178,4 +178,6 @@ jobs:
           # FlowVid PC CI downloads the bare libmpv.so.2 from the release and checks its SHA-256.
           artifacts: "libmpv-linux-lgpl-amd64.tar.gz,out/libmpv.so.2,out/SHA256SUMS.txt"
           allowUpdates: false
+          # The repo has immutable releases: create a draft, upload, then publish.
+          immutableCreate: true
           token: ${{ secrets.GITHUB_TOKEN }}
