@@ -637,7 +637,11 @@ jobs:
         run: |
           echo "long_time=$(date "+%Y-%m-%d %H:%M")" >> $GITHUB_ENV
           echo "short_time=$(date "+%Y-%m-%d")" >> $GITHUB_ENV
-          echo "tag_name=$(date "+%Y-%m-%d")-$(head -c 10 <<< "${{needs.params.outputs.sha}}")"  >> $GITHUB_ENV
+          # The commit that was really built is in the archive name; the one resolved before the build can be older.
+          built=$(ls artifacts/mpv-*.7z | sed -nE 's/.*-git-([0-9a-f]{7,40})\.7z$/\1/p' | sort -u)
+          if [ "$(wc -w <<< "$built")" -ne 1 ]; then echo "::error::expected one built mpv commit, found: ${built:-none}"; exit 1; fi
+          echo "built_sha=$built" >> $GITHUB_ENV
+          echo "tag_name=$(date "+%Y-%m-%d")-$(head -c 10 <<< "$built")"  >> $GITHUB_ENV
 
       - name: Commit version & remove existing tag
         env:
@@ -664,7 +668,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
-            const sha = `${{ needs.params.outputs.sha }}`;
+            const sha = process.env.built_sha;
             let note = `**MPV Git commit**: https://github.com/mpv-player/mpv/commit/${sha}\n`;
             note+="**Build Time**: ${{ env.long_time }}\n";
             note+="**Compiler**: ${{ inputs.compiler }}\n";
@@ -715,7 +719,6 @@ jobs:
 
       - name: Attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
-        continue-on-error: true
         with:
           subject-path: 'artifacts/*.7z'
       - name: Create immutable release
